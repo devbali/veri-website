@@ -107,8 +107,7 @@ After 4 rounds of spec refinement and many experiment cycles, the verified C sch
 |---|---|:---:|---|:---:|---|:---:|---|:---:|
 | **Plain SGLang (FCFS)** | 0.176s | 1× | 16ms | 1× | 0.9s | 1× | 147 tok/s |
 | **FairInference (verified C, τ=1)** | 0.191s | 1.1× | 44ms | 2.7× | 2.5s | 2.7× | 56 tok/s |
-| **FairInference (verified C, τ=5)** | 0.184s | 1.0× | 44ms | 2.7× | 2.5s | 2.7× | 46 tok/s |
-| **Paper EDF (τ=0)** | 0.333s | 1.9× | 17ms | 1.1× | 1.1s | 1.2× | 171 tok/s |
+| **Paper EDF (τ=1)** | 0.331s | 1.9× | 17ms | 1.1× | 1.1s | 1.2× | 118 tok/s |
 
 The slowdown numbers tell the story: FCFS has the best raw latency (16ms TBT) but no fairness — the high-demand client starves others at will. The verified C FairInference scheduler trades TBT (44ms, 2.7× slowdown) for guaranteed τ-token fairness: every well-behaved client's tokens complete within *d+τ* of isolated execution. The paper's EDF implementation sits in between — better TBT (17ms) at the cost of higher TTFT (333ms, 1.9×), since it lacks the prefill-vs-decode headroom mechanism that FairInference uses to interleave prefills with decodes.
 
