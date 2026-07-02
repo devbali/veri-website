@@ -6,11 +6,11 @@ Building a verified scheduler from an SOSP paper using Veri DSL, F*, and a lot o
 
 ## What Is FairInference?
 
-[FairInference](https://dl.acm.org/doi/10.1145/3694715.3695951) (SOSP 2024) introduces **τ-token fair scheduling** for LLM serving. The key idea: every client gets a delay budget τ (the "headroom") that accumulates during decode steps. When the accumulated headroom exceeds prefill cost, the scheduler interrupts decodes and admits waiting prefills — preventing starvation while maintaining throughput. The paper proves this is safe, but implementing it correctly is another story.
+[FairInference](https://dl.acm.org/doi/10.1145/3694715.3695951) (SOSP 2026) provides the novel **τ-token fairness guarantee**: for a well-behaved client, if a token is generated in *d* time units in isolation, it will be generated within *d+τ* time units in multi-tenant execution — providing strong latency isolation guarantees for LLM serving. It is the first system to provide latency isolation for LLM serving, bounding token-level latency spikes even under high-demand workloads.
 
 We set out to implement FairInference's scheduling kernel as a **verified C library** loaded via `ctypes` into SGLang's Python scheduler. The scheduler calls into verified C functions for every decision: which requests to prefill, who to evict, whether to decode or prefill next.
 
-Here's what the experience taught us about using Veri DSL to bridge the gap from paper algorithm to production code.
+Here's what the experience taught us about using Veri DSL to bridge the gap from a paper algorithm to production code.
 
 ## The Spec: FairInference in Veri DSL
 
@@ -158,18 +158,6 @@ When you iterate on experiments, you're fighting entropy. An LLM kills the SSH c
 **On this project, the spec took ~1 hour to write and compile. The experiments took ~3 days.** Most of that time wasn't running experiments — it was recovering from LLM mistakes, restarting after crashes, fixing glue code, and waiting for the next run to finish.
 
 Veri doesn't solve the experiment problem. But it dramatically reduces the surface area of what can go wrong: the scheduling logic is verified, so when something breaks, you know to look at the boundary — the Python wrapper, the config, the GPU, the client. You never have to ask "is the scheduler algorithm correct?"
-
-## What We'd Do Differently
-
-1. **Write self-contained launch scripts from day one.** Every experiment should be reproducible by running `bash run_X.sh`. LLMs are bad at remembering which flags go with which venv-branch combo.
-
-2. **Never trust `fuser -k` in an LLM-generated script.** It will kill SSH. Use `kill -9 <pid>` explicitly.
-
-3. **Add `--sleep-on-idle` everywhere.** Scheduler spins at 100% CPU without it on some configurations.
-
-4. **Check GPU memory between experiments.** Always. `nvidia-smi | grep python | awk '{print $5}' | xargs -r kill -9` before launching the next server.
-
-5. **The Veri spec was the most reliable artifact in the project.** It compiled correctly on the first try, and every function it exported behaved exactly as specified. The 6 hours spent on the spec saved 60 hours of debugging algorithmic bugs that never materialized.
 
 ## Conclusion
 
