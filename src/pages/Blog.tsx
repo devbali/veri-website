@@ -5,9 +5,15 @@ const POSTS = [
     slug: "sorted-list-quickstart",
     title: "Quick Start: Verified Sorted List with Veri DSL",
     date: "2026-06-17",
-    author: "Dev Bali \title: "Quick Start: Verified Sorted List with Veri DSL",
-    date: "2026-06-17",amp; Veri MD Team",
+    author: "Dev Bali & Veri MD Team",
     desc: "Write, lint, and compile a formally verified sorted list targeting Dafny → Rust.",
+  },
+  {
+    slug: "fairinf-veri-experience",
+    title: "From Paper to Production: Implementing FairInference with Veri DSL",
+    date: "2026-06-26",
+    author: "Dev Bali",
+    desc: "Building a verified LLM scheduler from an SOSP paper using Veri DSL, F*, and a lot of patience with LLM-driven experiments.",
   },
 ];
 
