@@ -101,22 +101,18 @@ def verified_prefill_vs_decode_decision(
 
 ## The Results
 
-After 4 rounds of spec refinement and many experiment cycles, the verified C scheduler ran across 10 experiments (hooks micro/macro, plain FCFS, and paper EDF), totaling over 14,000 completions with **zero crashes**:
+After 4 rounds of spec refinement and many experiment cycles, the verified C scheduler ran across 10 experiments (micro and macro), totaling over 14,000 completions with **zero crashes**. Here are the microbenchmark results — 4 clients (3 well-behaved + 1 high-demand), 1000 prompt tokens each, on an A100 80GB with Llama-3 8B Instruct:
 
-| Experiment | Completions | TBT Entries |
-|-----------|------------|-------------|
-| Hooks micro τ=1 | 310 | 33,301 |
-| Hooks micro τ=5 | 309 | 27,301 |
-| Plain macro (FCFS) | 492 | 851,307 |
-| Plain micro (FCFS) | 929 | 64,055 |
-| Paper EDF macro τ=0 | 3,222 | 1,034,222 |
-| Paper EDF macro τ=1 | 3,190 | 1,027,444 |
-| Paper EDF macro τ=5 | 2,716 | 905,263 |
-| Paper EDF micro τ=0 | 1,104 | 74,685 |
-| Paper EDF micro τ=1 | 819 | 48,930 |
-| Paper EDF micro τ=5 | 1,122 | 72,314 |
+| System | TTFT P99 | vs FCFS | TBT P99 | vs FCFS | TTLT P99 | vs FCFS | Throughput |
+|---|---|:---:|---|:---:|---|:---:|---|:---:|
+| **Plain SGLang (FCFS)** | 0.176s | 1× | 16ms | 1× | 0.9s | 1× | 147 tok/s |
+| **FairInference (verified C, τ=1)** | 0.191s | 1.1× | 44ms | 2.7× | 2.5s | 2.7× | 56 tok/s |
+| **FairInference (verified C, τ=5)** | 0.184s | 1.0× | 44ms | 2.7× | 2.5s | 2.7× | 46 tok/s |
+| **Paper EDF (τ=0)** | 0.333s | 1.9× | 17ms | 1.1× | 1.1s | 1.2× | 171 tok/s |
 
-The scheduler correctly enforced fairness: bad users received zero tokens under τ=0, retractions targeted over-quota users, and multi-request prefills emerged naturally. The prefill-vs-decode engine made ~4,400 scheduling decisions during each 10-minute microbenchmark — every one of them flowing through verified C.
+The slowdown numbers tell the story: FCFS has the best raw latency (16ms TBT) but no fairness — the high-demand client starves others at will. The verified C FairInference scheduler trades TBT (44ms, 2.7× slowdown) for guaranteed τ-token fairness: every well-behaved client's tokens complete within *d+τ* of isolated execution. The paper's EDF implementation sits in between — better TBT (17ms) at the cost of higher TTFT (333ms, 1.9×), since it lacks the prefill-vs-decode headroom mechanism that FairInference uses to interleave prefills with decodes.
+
+The scheduler correctly enforced fairness across all τ values: bad users received zero tokens under τ=0, retractions targeted over-quota users, and multi-request prefills emerged naturally. The prefill-vs-decode engine made ~4,400 scheduling decisions during each 10-minute microbenchmark — every one of them flowing through verified C.
 
 ## The Iteration Story
 
